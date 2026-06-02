@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web3 Animated Background — Digital Aesthetics Template</title>
+  <meta name="description" content="Next-generation animated UI components for immersive web experiences." />
+
+  <!-- Google Fonts: Syne (display) + Space Mono (mono accent) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =============================================
+       CSS CUSTOM PROPERTIES — DESIGN TOKENS
+    ============================================= */
+    :root {
+      --bg-void:        #05040a;        /* deepest background */
+      --bg-surface:     #0c0b14;        /* card base */
+      --neon-purple:    #9b30ff;
+      --neon-blue:      #1ad6ff;
+      --neon-pink:      #ff2cf0;
+      --glow-purple:    rgba(155, 48, 255, 0.55);
+      --glow-blue:      rgba(26, 214, 255, 0.45);
+      --glow-pink:      rgba(255, 44, 240, 0.35);
+      --glass-bg:       rgba(14, 12, 28, 0.55);
+      --glass-border:   rgba(155, 48, 255, 0.22);
+      --text-primary:   #f0eaff;
+      --text-secondary: #a89cbc;
+      --font-display:   'Syne', sans-serif;
+      --font-mono:      'Space Mono', monospace;
+      --transition:     cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    /* =============================================
+       RESET & BASE
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      cursor: none; /* custom cursor active */
+    }
+
+    /* =============================================
+       CANVAS LAYER
+    ============================================= */
+    #canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      display: block;
+    }
+
+    /* =============================================
+       DEEP-SPACE RADIAL GLOW (ambient)
+    ============================================= */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 70% 50% at 15% 20%,  rgba(155,48,255,0.10) 0%, transparent 65%),
+        radial-gradient(ellipse 60% 45% at 85% 75%,  rgba(26,214,255,0.09) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 50% 50%,  rgba(255,44,240,0.05) 0%, transparent 70%);
+    }
+
+    /* =============================================
+       SCANLINE OVERLAY (subtle CRT texture)
+    ============================================= */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(0,0,0,0.04) 3px,
+        rgba(0,0,0,0.04) 4px
+      );
+    }
+
+    /* =============================================
+       CUSTOM CURSOR
+    ============================================= */
+    .cursor-ring {
+      position: fixed;
+      top: 0; left: 0;
+      width: 36px; height: 36px;
+      border: 1.5px solid var(--neon-purple);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width 0.18s var(--transition),
+                  height 0.18s var(--transition),
+                  border-color 0.18s ease,
+                  opacity 0.18s ease;
+      mix-blend-mode: screen;
+    }
+
+    .cursor-dot {
+      position: fixed;
+      top: 0; left: 0;
+      width: 5px; height: 5px;
+      background: var(--neon-blue);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 8px var(--neon-blue), 0 0 18px var(--neon-blue);
+      transition: transform 0.06s ease;
+    }
+
+    body.cursor-hover .cursor-ring {
+      width: 56px; height: 56px;
+      border-color: var(--neon-pink);
+    }
+
+    /* =============================================
+       MAIN STAGE
+    ============================================= */
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    /* =============================================
+       GLASSMORPHISM CARD
+    ============================================= */
+    .glass-card {
+      position: relative;
+      width: min(640px, 100%);
+      padding: 3.5rem 3rem 3rem;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      box-shadow:
+        0 0 0 1px rgba(155,48,255,0.08),
+        0 24px 80px rgba(0,0,0,0.55),
+        inset 0 1px 0 rgba(255,255,255,0.06);
+      overflow: hidden;
+
+      /* entrance animation */
+      animation: cardReveal 1.1s var(--transition) both;
+      animation-delay: 0.3s;
+    }
+
+    @keyframes cardReveal {
+      from { opacity: 0; transform: translateY(32px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0)    scale(1); }
+    }
+
+    /* Holographic shimmer border — pseudo element sweep */
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: 25px;
+      background: linear-gradient(
+        130deg,
+        transparent 30%,
+        rgba(155,48,255,0.35) 50%,
+        rgba(26,214,255,0.25) 58%,
+        transparent 70%
+      );
+      background-size: 250% 250%;
+      animation: shimmerBorder 5s linear infinite;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    @keyframes shimmerBorder {
+      0%   { background-position: 0% 0%; }
+      100% { background-position: 250% 250%; }
+    }
+
+    /* Inner top glow bar */
+    .glass-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 12%; right: 12%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--neon-purple), var(--neon-blue), transparent);
+      opacity: 0.7;
+    }
+
+    /* =============================================
+       EYEBROW TAG
+    ============================================= */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--neon-blue);
+      margin-bottom: 1.6rem;
+      animation: fadeSlideUp 0.7s var(--transition) both;
+      animation-delay: 0.6s;
+    }
+
+    .eyebrow-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--neon-blue);
+      box-shadow: 0 0 8px var(--neon-blue), 0 0 20px var(--neon-blue);
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%       { transform: scale(1.5); opacity: 0.6; }
+    }
+
+    /* =============================================
+       HEADLINE
+    ============================================= */
+    .headline {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2rem, 5.5vw, 3.1rem);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.2rem;
+
+      /* Gradient text */
+      background: linear-gradient(
+        135deg,
+        #f0eaff 0%,
+        var(--neon-purple) 35%,
+        var(--neon-blue) 65%,
+        var(--neon-pink) 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-size: 200% 200%;
+      animation:
+        fadeSlideUp 0.7s var(--transition) both 0.75s,
+        gradientShift 6s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50%       { background-position: 100% 50%; }
+    }
+
+    /* =============================================
+       SUBHEADLINE
+    ============================================= */
+    .subheadline {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(0.9rem, 2vw, 1.05rem);
+      line-height: 1.65;
+      color: var(--text-secondary);
+      margin-bottom: 2.5rem;
+      max-width: 42ch;
+      animation: fadeSlideUp 0.7s var(--transition) both;
+      animation-delay: 0.9s;
+    }
+
+    /* =============================================
+       DIVIDER
+    ============================================= */
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(155,48,255,0.35), rgba(26,214,255,0.25), transparent);
+      margin-bottom: 2.2rem;
+      animation: fadeSlideUp 0.7s var(--transition) both;
+      animation-delay: 1s;
+    }
+
+    /* =============================================
+       STAT PILLS ROW
+    ============================================= */
+    .stats {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 2.5rem;
+      animation: fadeSlideUp 0.7s var(--transition) both;
+      animation-delay: 1.05s;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      padding: 0.65rem 1.1rem;
+      background: rgba(155,48,255,0.07);
+      border: 1px solid rgba(155,48,255,0.15);
+      border-radius: 10px;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .stat-pill:hover {
+      background: rgba(155,48,255,0.13);
+      border-color: rgba(26,214,255,0.35);
+    }
+
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--neon-purple), var(--neon-blue));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .stat-label {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    /* =============================================
+       CTA BUTTON
+    ============================================= */
+    .cta-wrap {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+      animation: fadeSlideUp 0.7s var(--transition) both;
+      animation-delay: 1.15s;
+    }
+
+    .btn-primary {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.85rem 2rem;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      color: #fff;
+      text-decoration: none;
+      border: none;
+      border-radius: 12px;
+      cursor: none;
+      outline: none;
+      overflow: hidden;
+
+      background: linear-gradient(135deg, var(--neon-purple) 0%, #6b00e0 50%, var(--neon-blue) 100%);
+      background-size: 200% 200%;
+      background-position: 0% 50%;
+
+      box-shadow:
+        0 0 20px var(--glow-purple),
+        0 0 40px rgba(155,48,255,0.20),
+        inset 0 1px 0 rgba(255,255,255,0.15);
+
+      transition:
+        background-position 0.45s var(--transition),
+        box-shadow 0.35s ease,
+        transform 0.2s var(--transition);
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 30%, rgba(255,255,255,0.12) 50%, transparent 70%);
+      background-size: 200% 100%;
+      background-position: -100% 0;
+      transition: background-position 0.6s ease;
+    }
+
+    .btn-primary:hover::before {
+      background-position: 200% 0;
+    }
+
+    .btn-primary:hover {
+      background-position: 100% 50%;
+      box-shadow:
+        0 0 30px var(--glow-purple),
+        0 0 60px rgba(155,48,255,0.30),
+        0 0 90px rgba(26,214,255,0.12),
+        inset 0 1px 0 rgba(255,255,255,0.2);
+      transform: translateY(-2px);
+    }
+
+    .btn-primary:active { transform: translateY(0); }
+
+    /* Animated ring pulse on button */
+    .btn-primary .btn-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 16px;
+      border: 1px solid var(--neon-purple);
+      opacity: 0;
+      animation: btnRingPulse 2.8s ease-in-out infinite;
+    }
+
+    @keyframes btnRingPulse {
+      0%   { transform: scale(1);    opacity: 0.6; }
+      100% { transform: scale(1.14); opacity: 0; }
+    }
+
+    /* Arrow icon */
+    .btn-arrow {
+      display: inline-block;
+      transition: transform 0.25s var(--transition);
+    }
+    .btn-primary:hover .btn-arrow { transform: translateX(4px); }
+
+    /* Ghost secondary button */
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.6rem;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      text-decoration: none;
+      cursor: none;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text-primary);
+      border-color: rgba(26,214,255,0.35);
+    }
+
+    /* =============================================
+       FLOATING BADGE (top-right corner of card)
+    ============================================= */
+    .badge {
+      position: absolute;
+      top: 1.2rem; right: 1.4rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--neon-pink);
+      background: rgba(255,44,240,0.08);
+      border: 1px solid rgba(255,44,240,0.2);
+      border-radius: 20px;
+      padding: 0.3rem 0.75rem;
+      animation: fadeSlideUp 0.7s var(--transition) both;
+      animation-delay: 0.5s;
+    }
+
+    .badge-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--neon-pink);
+      box-shadow: 0 0 6px var(--neon-pink);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    /* =============================================
+       SHARED ANIMATION
+    ============================================= */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =============================================
+       CORNER DECORATIONS
+    ============================================= */
+    .corner {
+      position: fixed;
+      width: 80px; height: 80px;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0.35;
+    }
+
+    .corner--tl { top: 1.5rem; left: 1.5rem; }
+    .corner--tr { top: 1.5rem; right: 1.5rem; transform: scaleX(-1); }
+    .corner--bl { bottom: 1.5rem; left: 1.5rem; transform: scaleY(-1); }
+    .corner--br { bottom: 1.5rem; right: 1.5rem; transform: scale(-1); }
+
+    /* =============================================
+       HUD DATA LINE (bottom center)
+    ============================================= */
+    .hud-bar {
+      position: fixed;
+      bottom: 1.8rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(168, 156, 188, 0.45);
+      pointer-events: none;
+      animation: fadeSlideUp 0.7s var(--transition) both;
+      animation-delay: 1.4s;
+    }
+
+    .hud-bar span { white-space: nowrap; }
+
+    .hud-sep {
+      width: 1px; height: 14px;
+      background: rgba(155,48,255,0.3);
+    }
+
+    /* =============================================
+       RESPONSIVE
+    ============================================= */
+    @media (max-width: 520px) {
+      .glass-card { padding: 2.5rem 1.5rem 2rem; }
+      .stats { gap: 0.65rem; }
+      .hud-bar { display: none; }
+      .corner { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================
+       CANVAS (particle network layer)
+  =========================================== -->
+  <canvas id="canvas"></canvas>
+
+  <!-- Ambient glow overlay -->
+  <div class="ambient" aria-hidden="true"></div>
+
+  <!-- CRT scanlines texture -->
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- ==========================================
+       CUSTOM CURSOR
+  =========================================== -->
+  <div class="cursor-ring"  id="cursorRing"  aria-hidden="true"></div>
+  <div class="cursor-dot"   id="cursorDot"   aria-hidden="true"></div>
+
+  <!-- ==========================================
+       CORNER HUD BRACKETS (SVG)
+  =========================================== -->
+  <svg class="corner corner--tl" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M2 30 L2 2 L30 2" stroke="#9b30ff" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="2" cy="2" r="2" fill="#1ad6ff"/>
+  </svg>
+  <svg class="corner corner--tr" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M2 30 L2 2 L30 2" stroke="#9b30ff" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="2" cy="2" r="2" fill="#1ad6ff"/>
+  </svg>
+  <svg class="corner corner--bl" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M2 30 L2 2 L30 2" stroke="#9b30ff" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="2" cy="2" r="2" fill="#1ad6ff"/>
+  </svg>
+  <svg class="corner corner--br" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M2 30 L2 2 L30 2" stroke="#9b30ff" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="2" cy="2" r="2" fill="#1ad6ff"/>
+  </svg>
+
+  <!-- ==========================================
+       MAIN STAGE — GLASSMORPHISM CARD
+  =========================================== -->
+  <main class="stage">
+    <article class="glass-card" role="main">
+
+      <!-- Live badge -->
+      <div class="badge" aria-label="Status: Live">
+        <span class="badge-dot"></span>
+        Web3 Template
+      </div>
+
+      <!-- Eyebrow -->
+      <p class="eyebrow">
+        <span class="eyebrow-dot"></span>
+        Digital Aesthetics // v2.0
+      </p>
+
+      <!-- Main heading -->
+      <h1 class="headline">
+        The Future of<br />Digital Aesthetics
+      </h1>
+
+      <!-- Sub-headline -->
+      <p class="subheadline">
+        Next-generation animated UI components for immersive web experiences.
+        Built for creators who refuse to ship ordinary.
+      </p>
+
+      <!-- Visual divider -->
+      <div class="divider" aria-hidden="true"></div>
+
+      <!-- Stats row -->
+      <div class="stats" aria-label="Template highlights">
+        <div class="stat-pill">
+          <span class="stat-num">60fps</span>
+          <span class="stat-label">Performance</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-num">1 File</span>
+          <span class="stat-label">Zero Dependencies</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-num">100%</span>
+          <span class="stat-label">Responsive</span>
+        </div>
+      </div>
+
+      <!-- CTA buttons -->
+      <div class="cta-wrap">
+        <a href="#" class="btn-primary" role="button" aria-label="Get started or buy template">
+          <span class="btn-ring" aria-hidden="true"></span>
+          Get Started — Buy Template
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </a>
+        <a href="#" class="btn-ghost" role="button" aria-label="View live preview">
+          Preview
+        </a>
+      </div>
+
+    </article>
+  </main>
+
+  <!-- ==========================================
+       HUD STATUS BAR (bottom)
+  =========================================== -->
+  <div class="hud-bar" aria-hidden="true">
+    <span id="hudParticles">NODES: —</span>
+    <div class="hud-sep"></div>
+    <span id="hudFps">FPS: —</span>
+    <div class="hud-sep"></div>
+    <span>CANVAS ACTIVE</span>
+  </div>
+
+  <!-- ==========================================
+       JAVASCRIPT — Particle Network Engine
+  =========================================== -->
+  <script>
+  (() => {
+    'use strict';
+
+    /* ─── CONFIG ────────────────────────────── */
+    const CFG = {
+      // Particle count scales with screen area; capped for mobile
+      BASE_PARTICLES : 110,
+      MOBILE_CAP     : 55,
+      MOBILE_BREAK   : 768,
+
+      // Connection distance threshold (px)
+      LINK_DIST      : 140,
+      LINK_DIST_SQ   : 140 * 140,   // pre-squared for perf
+
+      // Mouse interaction radius
+      MOUSE_RADIUS   : 160,
+      MOUSE_RADIUS_SQ: 160 * 160,
+
+      // Repulsion/attraction strength
+      REPULSE_FORCE  : 0.35,
+      ATTRACT_FORCE  : 0.018,
+
+      // Particle speed range
+      SPEED_MIN      : 0.18,
+      SPEED_MAX      : 0.55,
+
+      // Particle size range
+      SIZE_MIN       : 1.2,
+      SIZE_MAX       : 2.8,
+
+      // Pulse speed for glow animation
+      PULSE_SPEED    : 0.022,
+
+      // Color palette (HSL)
+      COLORS : [
+        { h: 271, s: 100, l: 60 },  // cyber purple
+        { h: 193, s: 100, l: 55 },  // electric blue
+        { h: 301, s: 100, l: 59 },  // neon pink
+        { h: 220, s: 90,  l: 65 },  // periwinkle
+      ],
+    };
+
+    /* ─── DOM REFS ──────────────────────────── */
+    const canvas    = document.getElementById('canvas');
+    const ctx       = canvas.getContext('2d');
+    const cursorRing = document.getElementById('cursorRing');
+    const cursorDot  = document.getElementById('cursorDot');
+    const hudP       = document.getElementById('hudParticles');
+    const hudF       = document.getElementById('hudFps');
+
+    /* ─── STATE ─────────────────────────────── */
+    let W, H;
+    let particles = [];
+    let mouse = { x: -9999, y: -9999, active: false };
+    let rafId;
+    let lastTime = 0;
+    let fpsSmooth = 60;
+
+    /* ─── RESIZE ────────────────────────────── */
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.width  = window.innerWidth  * dpr;
+      H = canvas.height = window.innerHeight * dpr;
+      canvas.style.width  = window.innerWidth  + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.scale(dpr, dpr);
+
+      // Rebuild particles on resize
+      const isMobile = window.innerWidth < CFG.MOBILE_BREAK;
+      const count = isMobile
+        ? Math.min(CFG.BASE_PARTICLES, CFG.MOBILE_CAP)
+        : CFG.BASE_PARTICLES;
+
+      initParticles(count, window.innerWidth, window.innerHeight);
+    }
+
+    /* ─── PARTICLE FACTORY ──────────────────── */
+    function randColor() {
+      return CFG.COLORS[Math.floor(Math.random() * CFG.COLORS.length)];
+    }
+
+    function createParticle(W, H) {
+      const c = randColor();
+      const speed = CFG.SPEED_MIN + Math.random() * (CFG.SPEED_MAX - CFG.SPEED_MIN);
+      const angle = Math.random() * Math.PI * 2;
+      return {
+        x  : Math.random() * W,
+        y  : Math.random() * H,
+        vx : Math.cos(angle) * speed,
+        vy : Math.sin(angle) * speed,
+        r  : CFG.SIZE_MIN + Math.random() * (CFG.SIZE_MAX - CFG.SIZE_MIN),
+        color: c,
+        pulse: Math.random() * Math.PI * 2, // phase offset
+        opacity: 0.55 + Math.random() * 0.45,
+      };
+    }
+
+    function initParticles(count, W, H) {
+      particles = Array.from({ length: count }, () => createParticle(W, H));
+    }
+
+    /* ─── UPDATE LOOP ───────────────────────── */
+    function update(W, H) {
+      const mx = mouse.x;
+      const my = mouse.y;
+
+      for (let i = 0, len = particles.length; i < len; i++) {
+        const p = particles[i];
+
+        // Pulse glow phase
+        p.pulse += CFG.PULSE_SPEED;
+
+        // Mouse interaction
+        if (mouse.active) {
+          const dx = p.x - mx;
+          const dy = p.y - my;
+          const distSq = dx * dx + dy * dy;
+
+          if (distSq < CFG.MOUSE_RADIUS_SQ && distSq > 0.01) {
+            const dist = Math.sqrt(distSq);
+            const force = (CFG.MOUSE_RADIUS - dist) / CFG.MOUSE_RADIUS;
+
+            // Repulsion
+            const nx = dx / dist;
+            const ny = dy / dist;
+            p.vx += nx * force * CFG.REPULSE_FORCE;
+            p.vy += ny * force * CFG.REPULSE_FORCE;
+          }
+        }
+
+        // Velocity damping (soft drag)
+        p.vx *= 0.992;
+        p.vy *= 0.992;
+
+        // Clamp max speed
+        const spd = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+        if (spd > CFG.SPEED_MAX * 2.5) {
+          p.vx = (p.vx / spd) * CFG.SPEED_MAX * 2.5;
+          p.vy = (p.vy / spd) * CFG.SPEED_MAX * 2.5;
+        }
+
+        // Position update
+        p.x += p.vx;
+        p.y += p.vy;
+
+        // Wrap edges (toroidal topology)
+        if (p.x < -10) p.x = W + 10;
+        else if (p.x > W + 10) p.x = -10;
+        if (p.y < -10) p.y = H + 10;
+        else if (p.y > H + 10) p.y = -10;
+      }
+    }
+
+    /* ─── DRAW LOOP ─────────────────────────── */
+    function draw(W, H) {
+      // Clear with slight trail fade for motion blur
+      ctx.clearRect(0, 0, W, H);
+
+      const len = particles.length;
+
+      /* ── Draw connection lines ── */
+      for (let i = 0; i < len; i++) {
+        const a = particles[i];
+        for (let j = i + 1; j < len; j++) {
+          const b = particles[j];
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          const distSq = dx * dx + dy * dy;
+
+          if (distSq < CFG.LINK_DIST_SQ) {
+            const dist = Math.sqrt(distSq);
+            const alpha = (1 - dist / CFG.LINK_DIST) * 0.35;
+
+            // Extra brightness if either particle is near mouse
+            let boost = 1;
+            if (mouse.active) {
+              const adx = a.x - mouse.x, ady = a.y - mouse.y;
+              const bdx = b.x - mouse.x, bdy = b.y - mouse.y;
+              const aNear = (adx*adx + ady*ady) < CFG.MOUSE_RADIUS_SQ;
+              const bNear = (bdx*bdx + bdy*bdy) < CFG.MOUSE_RADIUS_SQ;
+              if (aNear || bNear) boost = 3.2;
+            }
+
+            // Blend colors of both particles for the line
+            const hMid = (a.color.h + b.color.h) / 2;
+            ctx.strokeStyle = `hsla(${hMid}, 100%, 70%, ${alpha * boost})`;
+            ctx.lineWidth = boost > 1 ? 1.2 : 0.7;
+
+            // Glowing line: shadow when near mouse
+            if (boost > 1) {
+              ctx.shadowColor  = `hsl(${hMid}, 100%, 70%)`;
+              ctx.shadowBlur   = 8;
+            }
+
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+
+            // Reset shadow
+            if (boost > 1) {
+              ctx.shadowBlur  = 0;
+              ctx.shadowColor = 'transparent';
+            }
+          }
+        }
+      }
+
+      /* ── Draw particles ── */
+      for (let i = 0; i < len; i++) {
+        const p = particles[i];
+        const pulseMod = 0.75 + 0.25 * Math.sin(p.pulse);
+        const r = p.r * pulseMod;
+
+        // Near-mouse glow
+        let glow = 0;
+        if (mouse.active) {
+          const dx = p.x - mouse.x;
+          const dy = p.y - mouse.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < CFG.MOUSE_RADIUS_SQ) {
+            glow = (1 - Math.sqrt(distSq) / CFG.MOUSE_RADIUS) * 18;
+          }
+        }
+
+        const { h, s, l } = p.color;
+
+        // Outer glow halo
+        if (glow > 0 || r > 2.2) {
+          ctx.shadowColor = `hsl(${h}, ${s}%, ${l}%)`;
+          ctx.shadowBlur  = glow + r * 3.5;
+        }
+
+        // Core dot gradient
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.2);
+        grad.addColorStop(0,   `hsla(${h}, ${s}%, ${Math.min(l+20, 100)}%, ${p.opacity})`);
+        grad.addColorStop(0.5, `hsla(${h}, ${s}%, ${l}%, ${p.opacity * 0.7})`);
+        grad.addColorStop(1,   `hsla(${h}, ${s}%, ${l}%, 0)`);
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hard bright core
+        ctx.shadowBlur  = 0;
+        ctx.shadowColor = 'transparent';
+        ctx.fillStyle   = `hsla(${h}, ${s}%, ${Math.min(l+30,100)}%, ${p.opacity})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    /* ─── MOUSE INTERACTION ─────────────────── */
+    function onMouseMove(e) {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+      mouse.active = true;
+
+      cursorRing.style.left = e.clientX + 'px';
+      cursorRing.style.top  = e.clientY + 'px';
+      cursorDot.style.left  = e.clientX + 'px';
+      cursorDot.style.top   = e.clientY + 'px';
+    }
+
+    function onTouchMove(e) {
+      const t = e.touches[0];
+      mouse.x = t.clientX;
+      mouse.y = t.clientY;
+      mouse.active = true;
+    }
+
+    function onMouseLeave() {
+      mouse.active = false;
+    }
+
+    // Hover state for cursor ring
+    document.querySelectorAll('.btn-primary, .btn-ghost, .stat-pill').forEach(el => {
+      el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+      el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+    });
+
+    /* ─── RAF MAIN LOOP ─────────────────────── */
+    function loop(ts) {
+      rafId = requestAnimationFrame(loop);
+
+      const dt = ts - lastTime;
+      lastTime = ts;
+
+      // Smooth FPS calculation
+      if (dt > 0) fpsSmooth = fpsSmooth * 0.9 + (1000 / dt) * 0.1;
+
+      const vW = window.innerWidth;
+      const vH = window.innerHeight;
+
+      update(vW, vH);
+      draw(vW, vH);
+
+      // HUD update every ~30 frames
+      if (Math.floor(ts / 500) !== Math.floor((ts - dt) / 500)) {
+        hudP.textContent = `NODES: ${particles.length}`;
+        hudF.textContent = `FPS: ${Math.round(fpsSmooth)}`;
+      }
+    }
+
+    /* ─── INIT ──────────────────────────────── */
+    function init() {
+      resize();
+      window.addEventListener('resize', resize, { passive: true });
+      window.addEventListener('mousemove', onMouseMove, { passive: true });
+      window.addEventListener('touchmove', onTouchMove, { passive: true });
+      window.addEventListener('mouseleave', onMouseLeave);
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    init();
+
+  })();
+  </script>
+
+</body>
+</html>
